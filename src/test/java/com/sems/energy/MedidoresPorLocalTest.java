@@ -57,6 +57,7 @@ class MedidoresPorLocalTest {
         String organizacion = campo(201, "organization_id", enviar("/api/v1/organizations", """
                 {"legal_name":"Cadena Medidores SAC","tax_id":"20511111111",
                  "business_type":"SUPERMARKET","owner_user_id":"%s"}""".formatted(userId)));
+        contratarEnterprise();
 
         local = campo(201, "site_id", enviar("/api/v1/organizations/" + organizacion + "/sites", """
                 {"site_code":"MED-A","name":"Tienda A","contracted_power_kw":120,
@@ -205,5 +206,29 @@ class MedidoresPorLocalTest {
 
     private JsonNode cuerpo(MvcResult res) throws Exception {
         return JSON.readTree(res.getResponse().getContentAsString());
+    }
+
+    /** Estas pruebas abren varios locales, y eso solo lo permite un plan de pago. */
+    private void contratarEnterprise() throws Exception {
+        JsonNode planes = JSON.readTree(mvc.perform(
+                MockMvcRequestBuilders.get("/api/v1/subscription-plans")
+                        .header("Authorization", "Bearer " + token))
+                .andReturn().getResponse().getContentAsString());
+        String enterprise = null;
+        for (JsonNode plan : planes) {
+            if ("Enterprise".equals(plan.get("Name").asText())) {
+                enterprise = plan.get("PlanID").asText();
+            }
+        }
+        MvcResult res = mvc.perform(MockMvcRequestBuilders.post("/api/v1/subscriptions/purchase")
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"user_id":"%s","plan_id":"%s","card_number":"4242424242424242",
+                         "exp_month":12,"exp_year":2035,"cvc":"123"}"""
+                        .formatted(userId, enterprise)))
+                .andReturn();
+        assertThat(res.getResponse().getStatus())
+                .as(res.getResponse().getContentAsString()).isEqualTo(201);
     }
 }

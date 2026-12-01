@@ -49,6 +49,7 @@ class CoherenciaYDatosValidosTest {
         organizacion = campo(201, "organization_id", post("/api/v1/organizations", """
                 {"legal_name":"Coherencia SAC","tax_id":"20711111111",
                  "business_type":"SUPERMARKET","owner_user_id":"%s"}""".formatted(userId)));
+        contratarEnterprise();
     }
 
     @Test
@@ -307,5 +308,29 @@ class CoherenciaYDatosValidosTest {
 
     private JsonNode cuerpo(MvcResult res) throws Exception {
         return JSON.readTree(res.getResponse().getContentAsString());
+    }
+
+    /** Estas pruebas abren varios locales, y eso solo lo permite un plan de pago. */
+    private void contratarEnterprise() throws Exception {
+        JsonNode planes = JSON.readTree(mvc.perform(
+                MockMvcRequestBuilders.get("/api/v1/subscription-plans")
+                        .header("Authorization", "Bearer " + token))
+                .andReturn().getResponse().getContentAsString());
+        String enterprise = null;
+        for (JsonNode plan : planes) {
+            if ("Enterprise".equals(plan.get("Name").asText())) {
+                enterprise = plan.get("PlanID").asText();
+            }
+        }
+        MvcResult res = mvc.perform(MockMvcRequestBuilders.post("/api/v1/subscriptions/purchase")
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"user_id":"%s","plan_id":"%s","card_number":"4242424242424242",
+                         "exp_month":12,"exp_year":2035,"cvc":"123"}"""
+                        .formatted(userId, enterprise)))
+                .andReturn();
+        assertThat(res.getResponse().getStatus())
+                .as(res.getResponse().getContentAsString()).isEqualTo(201);
     }
 }
