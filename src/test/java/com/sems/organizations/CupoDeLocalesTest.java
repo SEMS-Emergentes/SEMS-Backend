@@ -64,12 +64,12 @@ class CupoDeLocalesTest {
     }
 
     @Test
-    @DisplayName("sin suscripcion no se aplica cupo")
-    void sinSuscripcionNoHayCupo() throws Exception {
-        // Un limite que no se conoce no se inventa: bloquear por desconocimiento
-        // dejaria sin operar a quien aun no ha contratado nada.
+    @DisplayName("sin suscripcion rige el cupo del plan gratuito")
+    void sinSuscripcionRigeStarter() throws Exception {
+        // Quien aun no contrato nada esta, de hecho, en Starter: puede operar
+        // su primer local, pero no abrir locales sin limite como antes.
         crearLocal("LIBRE-1", 201);
-        crearLocal("LIBRE-2", 201);
+        crearLocal("LIBRE-2", 409);
     }
 
     @Test

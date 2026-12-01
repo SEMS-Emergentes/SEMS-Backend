@@ -23,6 +23,9 @@ public class SubscriptionsAclImpl implements SubscriptionsAcl {
     /** Valor con el que un plan declara que no tiene tope. */
     private static final String SIN_TOPE = "unlimited";
 
+    /** Plan que rige a quien todavia no tiene una suscripcion activa. */
+    private static final String PLAN_GRATUITO = "Starter";
+
     private final SubscriptionRepository subscriptions;
     private final PlanRepository plans;
 
@@ -32,11 +35,24 @@ public class SubscriptionsAclImpl implements SubscriptionsAcl {
         if (userId == null) {
             return Optional.empty();
         }
-        return subscriptions.findByUserId(userId.toString()).stream()
+        var activos = subscriptions.findByUserId(userId.toString()).stream()
                 .filter(s -> s.getStatus() == SubscriptionStatus.ACTIVE)
                 .map(Subscription::getPlanId)
                 .map(plans::findById)
                 .flatMap(Optional::stream)
+                .toList();
+        if (activos.isEmpty()) {
+            // Sin suscripcion activa (cuenta recien creada o plan cancelado) se
+            // aplica el plan gratuito: antes no habia cupo y se podian abrir
+            // locales sin limite, justo lo contrario de lo que promete Starter.
+            return plans.findByName(PLAN_GRATUITO).flatMap(this::cupoDelPlan);
+        }
+        // Un plan activo sin tope gana a cualquier cupo: quien paga Enterprise
+        // no debe quedar limitado por una suscripcion antigua que siga activa.
+        if (activos.stream().map(this::cupoDelPlan).anyMatch(Optional::isEmpty)) {
+            return Optional.empty();
+        }
+        return activos.stream()
                 .map(this::cupoDelPlan)
                 .flatMap(Optional::stream)
                 // Si alguien tiene varias suscripciones activas, manda la mas
