@@ -14,7 +14,9 @@ import jakarta.validation.constraints.Size;
 public record RegisterRequest(
         @NotBlank @Email String emailAddress,
         @NotBlank @Size(min = 6, max = 100) String password,
-        @NotBlank String role,
+        // Se acepta por compatibilidad con los clientes, pero se ignora: ver
+        // AuthenticationCommandService.register.
+        String role,
         @Size(max = 120) String fullName,
         String segment) {
 }

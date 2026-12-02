@@ -25,7 +25,7 @@ public class DeviceEventController {
     private final DeviceQueryService queries;
 
     @Operation(summary = "Records a device event")
-    @PreAuthorize("@accesoDispositivos.dispositivo(#deviceId)")
+    @PreAuthorize("@accesoDispositivos.gestionaDispositivo(#deviceId)")
     @PostMapping("/devices/{deviceId}/events")
     public ResponseEntity<DeviceEventResource> create(@PathVariable UUID deviceId,
                                                       @Valid @RequestBody CreateEventRequest request) {

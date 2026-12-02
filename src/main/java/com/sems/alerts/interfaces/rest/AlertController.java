@@ -31,7 +31,9 @@ public class AlertController {
     // ---------------------------------------------------------------- alertas
 
     @Operation(summary = "Creates an alert")
-    @PreAuthorize("@accesoUsuario.esMio(#r.userId())")
+    // El equipo tambien tiene que estar a su alcance: con solo el userId propio se
+    // podian vigilar equipos ajenos y recibir sus alertas.
+    @PreAuthorize("@accesoUsuario.esMio(#r.userId()) and @accesoDispositivos.dispositivo(#r.deviceId())")
     @PostMapping("/alerts")
     public ResponseEntity<AlertResponse> create(@Valid @RequestBody CreateAlertRequest r) {
         var alert = commands.createAlert(UUID.fromString(r.userId()), UUID.fromString(r.deviceId()),
@@ -72,7 +74,7 @@ public class AlertController {
     // --------------------------------------------------------------- umbrales
 
     @Operation(summary = "Creates a consumption threshold")
-    @PreAuthorize("@accesoUsuario.esMio(#r.userId())")
+    @PreAuthorize("@accesoUsuario.esMio(#r.userId()) and @accesoDispositivos.dispositivo(#r.deviceId())")
     @PostMapping("/thresholds")
     public ResponseEntity<ThresholdResponse> createThreshold(
             @Valid @RequestBody CreateThresholdRequest r) {
@@ -92,7 +94,7 @@ public class AlertController {
     // ---------------------------------------------------- reglas de inactividad
 
     @Operation(summary = "Creates an inactivity rule")
-    @PreAuthorize("@accesoUsuario.esMio(#r.userId())")
+    @PreAuthorize("@accesoUsuario.esMio(#r.userId()) and @accesoDispositivos.dispositivo(#r.deviceId())")
     @PostMapping("/inactivity-rules")
     public ResponseEntity<InactivityRuleResponse> createRule(
             @Valid @RequestBody CreateInactivityRuleRequest r) {
@@ -130,7 +132,8 @@ public class AlertController {
     // ------------------------------------------------------ reglas de demanda
 
     @Operation(summary = "Creates a demand-watch rule for a site")
-    @PreAuthorize("@accesoUsuario.esMio(#request.userId())")
+    // La regla expone la potencia contratada del local, asi que pide poder modificarlo.
+    @PreAuthorize("@accesoUsuario.esMio(#request.userId()) and @accesoOrganizaciones.modificaLocal(#request.siteId())")
     @PostMapping("/demand-rules")
     public ResponseEntity<DemandRuleResponse> createDemandRule(
             @Valid @RequestBody CreateDemandRuleRequest request) {

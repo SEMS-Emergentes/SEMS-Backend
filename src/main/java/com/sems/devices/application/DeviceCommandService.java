@@ -41,10 +41,20 @@ public class DeviceCommandService {
     @Transactional
     public Device register(String externalCode, UUID userId, UUID siteId, UUID zoneId, String name,
                            String type, String brand, String model, String protocol) {
-        if (externalCode != null && devices.existsByExternalCode(externalCode.trim())) {
-            throw AppException.conflict("a device with that external_device_code already exists");
-        }
         validarUbicacion(siteId, zoneId);
+        // El codigo es la etiqueta que el cliente pega en su equipo, asi que se
+        // repite entre empresas ("EQ-001") y vuelve a usarse al reinstalar un
+        // equipo retirado. Antes era unico en toda la plataforma: una empresa
+        // bloqueaba el codigo a todas las demas y un equipo dado de baja lo
+        // bloqueaba para siempre.
+        if (externalCode != null) {
+            String codigo = externalCode.trim();
+            boolean repetido = devices.findBySiteId(siteId).stream()
+                    .anyMatch(d -> !d.isRemoved() && codigo.equalsIgnoreCase(d.getExternalDeviceCode()));
+            if (repetido) {
+                throw AppException.conflict("a device with that external_device_code already exists in this site");
+            }
+        }
         comprobarCupoDeEquipos(siteId);
         Device device = Device.register(externalCode, userId, siteId, zoneId, name, type, brand,
                 model, ConnectionProtocol.of(protocol));

@@ -46,6 +46,17 @@ public class OrganizationCommandService {
             throw AppException.conflict("an organization with that tax_id already exists");
         }
 
+        // El cupo de locales del plan se cuenta por organizacion, y la web y el
+        // movil solo muestran la primera. Con una segunda organizacion un plan
+        // Starter sumaba un local mas por cada una, invisible en las apps.
+        boolean yaAdministraUna = memberships.findByUserId(ownerUserId).stream()
+                .filter(Membership::puedeAdministrarLaOrganizacion)
+                .anyMatch(m -> organizations.findById(m.getOrganizationId())
+                        .map(Organization::isActive).orElse(false));
+        if (yaAdministraUna) {
+            throw AppException.conflict("this user already manages an organization; add new sites to it");
+        }
+
         Organization organizacion = organizations.save(
                 Organization.register(legalName, tradeName, taxId, BusinessType.of(businessType)));
 

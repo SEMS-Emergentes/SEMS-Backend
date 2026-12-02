@@ -54,9 +54,4 @@ public class DeviceRepositoryAdapter implements DeviceRepository {
         return jpa.findByZoneIdAndStatusNot(zoneId, DeviceStatus.REMOVED)
                   .stream().map(DeviceMapper::toDomain).toList();
     }
-
-    @Override
-    public boolean existsByExternalCode(String externalDeviceCode) {
-        return jpa.existsByExternalDeviceCode(externalDeviceCode);
-    }
 }

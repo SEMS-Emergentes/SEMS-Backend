@@ -28,6 +28,4 @@ public interface DeviceRepository {
 
     /** Dispositivos vigentes de una zona concreta. */
     List<Device> findByZoneId(UUID zoneId);
-
-    boolean existsByExternalCode(String externalDeviceCode);
 }

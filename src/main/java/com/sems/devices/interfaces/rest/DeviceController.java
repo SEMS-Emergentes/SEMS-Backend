@@ -31,7 +31,9 @@ public class DeviceController {
     private final DeviceQueryService queries;
 
     @Operation(summary = "Registers a new device")
-    @PreAuthorize("@accesoUsuario.esMio(#request.userId())")
+    // Ademas de ser uno mismo, hace falta poder modificar el local: si no, cualquiera
+    // que conociera el id de un local ajeno podia meterle equipos.
+    @PreAuthorize("@accesoUsuario.esMio(#request.userId()) and @accesoOrganizaciones.modificaLocal(#request.siteId())")
     @PostMapping("/devices")
     public ResponseEntity<DeviceResource> create(@Valid @RequestBody CreateDeviceRequest request) {
         var device = commands.register(
@@ -64,7 +66,7 @@ public class DeviceController {
     }
 
     @Operation(summary = "Updates the editable details of a device")
-    @PreAuthorize("@accesoDispositivos.dispositivo(#deviceId)")
+    @PreAuthorize("@accesoDispositivos.gestionaDispositivo(#deviceId)")
     @PutMapping("/devices/{deviceId}")
     public DeviceResource update(@PathVariable UUID deviceId,
                                  @Valid @RequestBody UpdateDeviceRequest request) {
@@ -93,7 +95,7 @@ public class DeviceController {
     }
 
     @Operation(summary = "Changes the status of a device")
-    @PreAuthorize("@accesoDispositivos.dispositivo(#deviceId)")
+    @PreAuthorize("@accesoDispositivos.gestionaDispositivo(#deviceId)")
     @PatchMapping("/devices/{deviceId}/status")
     public DeviceResource changeStatus(@PathVariable UUID deviceId,
                                        @Valid @RequestBody UpdateDeviceStatusRequest request) {
@@ -101,7 +103,7 @@ public class DeviceController {
     }
 
     @Operation(summary = "Deletes a device (soft delete)")
-    @PreAuthorize("@accesoDispositivos.dispositivo(#deviceId)")
+    @PreAuthorize("@accesoDispositivos.gestionaDispositivo(#deviceId)")
     @DeleteMapping("/devices/{deviceId}")
     public ResponseEntity<Void> remove(@PathVariable UUID deviceId) {
         commands.remove(deviceId);

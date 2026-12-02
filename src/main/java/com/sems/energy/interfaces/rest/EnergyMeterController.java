@@ -27,7 +27,9 @@ public class EnergyMeterController {
     private final MeterCredentialService credenciales;
 
     @Operation(summary = "Registers a new meter")
-    @PreAuthorize("@accesoUsuario.esMio(#request.userId())")
+    // Sin la comprobacion del local, cualquiera podia colgar un medidor en un local
+    // ajeno y mezclar sus lecturas con las del dueno.
+    @PreAuthorize("@accesoUsuario.esMio(#request.userId()) and @accesoOrganizaciones.modificaLocal(#request.siteId())")
     @PostMapping
     public ResponseEntity<MeterResponse> register(@Valid @RequestBody RegisterMeterRequest request) {
         var meter = commands.registerMeter(request.userId(), request.siteId(), request.zoneId(),
