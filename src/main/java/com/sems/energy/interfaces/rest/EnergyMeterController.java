@@ -1,5 +1,6 @@
 package com.sems.energy.interfaces.rest;
 
+import com.sems.energy.application.AlcanceEnergia;
 import com.sems.energy.application.EnergyCommandService;
 import com.sems.energy.application.EnergyQueryService;
 import com.sems.energy.application.MeterCredentialService;
@@ -24,12 +25,13 @@ public class EnergyMeterController {
 
     private final EnergyCommandService commands;
     private final EnergyQueryService queries;
+    private final AlcanceEnergia alcance;
     private final MeterCredentialService credenciales;
 
     @Operation(summary = "Registers a new meter")
     // Sin la comprobacion del local, cualquiera podia colgar un medidor en un local
     // ajeno y mezclar sus lecturas con las del dueno.
-    @PreAuthorize("@accesoUsuario.esMio(#request.userId()) and @accesoOrganizaciones.modificaLocal(#request.siteId())")
+    @PreAuthorize("@alcanceDeDatos.actuaPor(#request.userId()) and @accesoOrganizaciones.modificaLocal(#request.siteId())")
     @PostMapping
     public ResponseEntity<MeterResponse> register(@Valid @RequestBody RegisterMeterRequest request) {
         var meter = commands.registerMeter(request.userId(), request.siteId(), request.zoneId(),
@@ -39,10 +41,11 @@ public class EnergyMeterController {
     }
 
     @Operation(summary = "Lists a user's meters")
-    @PreAuthorize("@accesoUsuario.esMio(#userId)")
+    @PreAuthorize("@alcanceDeDatos.veDatosDe(#userId)")
     @GetMapping("/user/{userId}")
     public List<MeterResponse> byUser(@PathVariable String userId) {
-        return queries.metersByUser(userId).stream().map(MeterResponse::from).toList();
+        return alcance.medidores(userId, queries.metersByUser(userId)).stream()
+                .map(MeterResponse::from).toList();
     }
 
     @Operation(summary = "Lists the meters installed in a site")
@@ -60,7 +63,7 @@ public class EnergyMeterController {
     }
 
     @Operation(summary = "Reassigns a meter to another zone of the same site")
-    @PreAuthorize("@accesoEnergia.medidor(#meterId)")
+    @PreAuthorize("@accesoEnergia.gestionaMedidor(#meterId)")
     @PatchMapping("/{meterId}/zone")
     public MeterResponse reassignZone(@PathVariable UUID meterId,
                                       @Valid @RequestBody ReassignMeterZoneRequest request) {
@@ -68,7 +71,7 @@ public class EnergyMeterController {
     }
 
     @Operation(summary = "Unlinks a meter from its account")
-    @PreAuthorize("@accesoEnergia.medidor(#meterId)")
+    @PreAuthorize("@accesoEnergia.gestionaMedidor(#meterId)")
     @DeleteMapping("/{meterId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void unlink(@PathVariable UUID meterId) {
@@ -76,7 +79,7 @@ public class EnergyMeterController {
     }
 
     @Operation(summary = "Deactivates a meter")
-    @PreAuthorize("@accesoEnergia.medidor(#meterId)")
+    @PreAuthorize("@accesoEnergia.gestionaMedidor(#meterId)")
     @PatchMapping("/{meterId}/deactivate")
     public MeterResponse deactivate(@PathVariable UUID meterId) {
         return MeterResponse.from(commands.deactivateMeter(meterId));
@@ -90,7 +93,7 @@ public class EnergyMeterController {
      * o sospechosa.
      */
     @Operation(summary = "Issues (or rotates) the meter's ingestion credential")
-    @PreAuthorize("@accesoEnergia.medidor(#meterId)")
+    @PreAuthorize("@accesoEnergia.gestionaMedidor(#meterId)")
     @PostMapping("/{meterId}/credential")
     public ResponseEntity<MeterCredentialResponse> issueCredential(@PathVariable UUID meterId) {
         return ResponseEntity.status(HttpStatus.CREATED)

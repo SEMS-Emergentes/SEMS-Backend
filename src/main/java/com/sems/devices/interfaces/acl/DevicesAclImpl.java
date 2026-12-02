@@ -21,7 +21,8 @@ public class DevicesAclImpl implements DevicesAcl {
             return List.of();
         }
         return devices.findByUserId(userId).stream()
-                .map(d -> new DeviceSummary(d.getDeviceId(), d.getDeviceName(), d.getDeviceType()))
+                .map(d -> new DeviceSummary(d.getDeviceId(), d.getDeviceName(), d.getDeviceType(),
+                        d.getSiteId()))
                 .toList();
     }
 }

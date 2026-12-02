@@ -1,5 +1,6 @@
 package com.sems.energy.interfaces.rest;
 
+import com.sems.energy.application.AlcanceEnergia;
 import com.sems.energy.application.EnergyCommandService;
 import com.sems.energy.application.EnergyQueryService;
 import com.sems.energy.application.ReadingPricingService;
@@ -26,6 +27,7 @@ public class EnergyReadingController {
 
     private final EnergyCommandService commands;
     private final EnergyQueryService queries;
+    private final AlcanceEnergia alcance;
     private final ReadingPricingService precios;
 
     /** Cada lectura con su coste, calculado con la tarifa del local. */
@@ -37,7 +39,7 @@ public class EnergyReadingController {
     }
 
     @Operation(summary = "Records a new reading")
-    @PreAuthorize("@accesoUsuario.esMio(#request.userId())")
+    @PreAuthorize("@alcanceDeDatos.actuaPor(#request.userId()) and @accesoEnergia.gestionaMedidor(#request.meterId())")
     @PostMapping
     public ResponseEntity<ReadingResponse> create(@Valid @RequestBody CreateReadingRequest request) {
         var reading = commands.recordReading(request.userId(), request.meterId(), request.deviceId(),
@@ -48,11 +50,11 @@ public class EnergyReadingController {
     }
 
     @Operation(summary = "A user's readings, newest first")
-    @PreAuthorize("@accesoUsuario.esMio(#userId)")
+    @PreAuthorize("@alcanceDeDatos.veDatosDe(#userId)")
     @GetMapping("/user/{userId}")
     public List<ReadingResponse> byUser(@PathVariable String userId,
                                         @RequestParam(defaultValue = "100") int limit) {
-        return conCoste(queries.readingsByUser(userId, limit));
+        return conCoste(alcance.lecturas(userId, queries.readingsByUser(userId, limit)));
     }
 
     @Operation(summary = "Readings from a device")
@@ -65,12 +67,12 @@ public class EnergyReadingController {
     }
 
     @Operation(summary = "A user's readings within a date range")
-    @PreAuthorize("@accesoUsuario.esMio(#userId)")
+    @PreAuthorize("@alcanceDeDatos.veDatosDe(#userId)")
     @GetMapping("/range")
     public List<ReadingResponse> byRange(@RequestParam String userId,
                                          @RequestParam Instant from,
                                          @RequestParam Instant to) {
-        return conCoste(queries.readingsByRange(userId, from, to));
+        return conCoste(alcance.lecturas(userId, queries.readingsByRange(userId, from, to)));
     }
 
     @Operation(summary = "Latest reading from a meter")

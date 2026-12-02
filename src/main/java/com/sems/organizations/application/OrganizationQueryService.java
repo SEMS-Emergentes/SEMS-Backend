@@ -9,6 +9,7 @@ import com.sems.shared.errors.AppException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -69,9 +70,27 @@ public class OrganizationQueryService {
     public List<Map.Entry<Organization, Membership>> listMine(UUID userId) {
         List<Map.Entry<Organization, Membership>> resultado = new ArrayList<>();
         for (Membership vinculo : memberships.findByUserId(userId)) {
+            // Un acceso revocado no es "mi organizacion": las apps toman la
+            // primera de la lista y podian abrir una de la que ya lo sacaron.
+            if (!vinculo.isActive()) {
+                continue;
+            }
             organizations.findById(vinculo.getOrganizationId())
                     .ifPresent(o -> resultado.add(Map.entry(o, vinculo)));
         }
         return resultado;
+    }
+
+    /**
+     * Titular de los datos de la organizacion: el primer ORG_ADMIN, que es quien
+     * la creo. Medidores, lecturas y equipos se guardan a su nombre, y los
+     * miembros invitados los consultan con este id.
+     */
+    @Transactional(readOnly = true)
+    public Optional<UUID> titularDe(UUID organizationId) {
+        return memberships.findByOrganizationId(organizationId).stream()
+                .filter(Membership::puedeAdministrarLaOrganizacion)
+                .min(java.util.Comparator.comparing(Membership::getCreatedAt))
+                .map(Membership::getUserId);
     }
 }
