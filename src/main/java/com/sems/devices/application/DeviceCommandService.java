@@ -7,11 +7,13 @@ import com.sems.devices.domain.model.entities.DeviceEvent;
 import com.sems.devices.domain.model.valueobjects.ConnectionProtocol;
 import com.sems.devices.domain.model.valueobjects.DeviceStatus;
 import com.sems.organizations.interfaces.acl.OrganizationsAcl;
+import com.sems.subscriptions.interfaces.acl.SubscriptionsAcl;
 import com.sems.devices.domain.repositories.*;
 import com.sems.shared.errors.AppException;
 import com.sems.shared.events.DomainEventBus;
 import com.sems.shared.events.DomainEvents;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -33,6 +35,7 @@ public class DeviceCommandService {
     private final DeviceConfigurationRepository configurations;
     private final DeviceEventRepository events;
     private final OrganizationsAcl sites;
+    private final SubscriptionsAcl suscripciones;
     private final DomainEventBus bus;
 
     @Transactional
@@ -42,6 +45,7 @@ public class DeviceCommandService {
             throw AppException.conflict("a device with that external_device_code already exists");
         }
         validarUbicacion(siteId, zoneId);
+        comprobarCupoDeEquipos(siteId);
         Device device = Device.register(externalCode, userId, siteId, zoneId, name, type, brand,
                 model, ConnectionProtocol.of(protocol));
         Device saved = devices.save(device);
@@ -64,6 +68,35 @@ public class DeviceCommandService {
 
         device.updateDetails(name, type, brand, model, ConnectionProtocol.of(protocol), zoneId);
         return devices.save(device);
+    }
+
+    /**
+     * Impide pasarse de los equipos por local que incluye el plan.
+     *
+     * <p>El limite solo lo aplicaba la web: desde la app movil o llamando a la
+     * API un cliente de Starter podia registrar equipos sin tope. Se mide contra
+     * los administradores de la organizacion, que son quienes pagan, con la
+     * misma regla que el cupo de locales. Los equipos dados de baja no ocupan.
+     */
+    private void comprobarCupoDeEquipos(UUID siteId) {
+        var cupos = sites.administradoresDelLocal(siteId).stream()
+                .map(suscripciones::deviceAllowanceFor)
+                .toList();
+        if (cupos.isEmpty() || cupos.stream().anyMatch(Optional::isEmpty)) {
+            return;
+        }
+        SubscriptionsAcl.DeviceAllowance cupo = cupos.stream()
+                .flatMap(Optional::stream)
+                .max((a, b) -> Integer.compare(a.devicesPerSite(), b.devicesPerSite()))
+                .orElseThrow();
+        long registrados = devices.findBySiteId(siteId).stream()
+                .filter(d -> !d.isRemoved())
+                .count();
+        if (registrados >= cupo.devicesPerSite()) {
+            throw AppException.conflict("the " + cupo.planName() + " plan includes "
+                    + cupo.devicesPerSite() + " device(s) per site and this site already has "
+                    + registrados + "; upgrade the plan to add more");
+        }
     }
 
     /** Comprueba que el local existe y que la zona es suya. */

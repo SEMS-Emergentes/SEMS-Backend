@@ -109,16 +109,19 @@ public class OrganizationCommandService {
     }
 
     private void comprobarCupoDeLocales(UUID organizationId) {
-        Optional<SubscriptionsAcl.SiteAllowance> cupo = memberships.findByOrganizationId(organizationId)
-                .stream()
+        var cupos = memberships.findByOrganizationId(organizationId).stream()
                 .filter(m -> m.isActive() && m.getRole() == MembershipRole.ORG_ADMIN)
                 .map(m -> suscripciones.siteAllowanceFor(m.getUserId()))
-                .flatMap(Optional::stream)
-                .max((a, b) -> Integer.compare(a.sitesIncluded(), b.sitesIncluded()));
-
-        if (cupo.isEmpty()) {
+                .toList();
+        // Vacio significa "sin tope". Si un administrador paga Enterprise y otro
+        // no tiene plan, antes mandaba el Starter del segundo y se bloqueaba a
+        // quien si pago.
+        if (cupos.isEmpty() || cupos.stream().anyMatch(Optional::isEmpty)) {
             return;
         }
+        Optional<SubscriptionsAcl.SiteAllowance> cupo = cupos.stream()
+                .flatMap(Optional::stream)
+                .max((a, b) -> Integer.compare(a.sitesIncluded(), b.sitesIncluded()));
 
         long vigentes = sites.findByOrganizationId(organizationId).stream()
                 .filter(Site::isActive)
