@@ -79,6 +79,11 @@ class MiembrosVenLaOrganizacionTest {
         assertThat(cuerpo(ejecutar(ts, 200, get("/api/v1/energy-meters/user/" + ud)))).hasSize(1);
         assertThat(cuerpo(ejecutar(to, 200, get("/api/v1/energy-readings/user/" + ud)))).hasSize(2);
         assertThat(cuerpo(ejecutar(ts, 200, get("/api/v1/energy-readings/user/" + ud)))).hasSize(1);
+        // La comparacion entre locales tambien se recorta al local de la supervisora.
+        assertThat(cuerpo(ejecutar(ts, 200, get("/api/v1/organizations/" + org + "/site-consumption")))
+                .get("sites")).hasSize(1);
+        assertThat(cuerpo(ejecutar(to, 200, get("/api/v1/organizations/" + org + "/site-consumption")))
+                .get("sites")).hasSize(2);
         // El plan que rige es el del titular.
         assertThat(cuerpo(ejecutar(to, 200, get("/api/v1/subscriptions/users/" + ud))).toString())
                 .contains("ACTIVE");

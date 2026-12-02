@@ -16,6 +16,8 @@ public class AccesoAnalitica {
     private final RecommendationRepository recommendations;
     private final AnomalyRepository anomalies;
     private final AccesoUsuario accesoUsuario;
+    private final com.sems.shared.security.AlcanceDeDatos alcance;
+    private final AlcanceAnalitica alcanceAnalitica;
 
     @Transactional(readOnly = true)
     public boolean recomendacion(UUID recommendationId) {
@@ -23,7 +25,7 @@ public class AccesoAnalitica {
             return true;
         }
         return recommendations.findById(recommendationId)
-                .map(r -> accesoUsuario.esMio(r.getUserId()))
+                .map(r -> accesoUsuario.esMio(r.getUserId()) || atiende(r.getUserId(), r.getDeviceId()))
                 .orElse(true);
     }
 
@@ -33,7 +35,20 @@ public class AccesoAnalitica {
             return true;
         }
         return anomalies.findById(anomalyId)
-                .map(a -> accesoUsuario.esMio(a.getUserId()))
+                .map(a -> accesoUsuario.esMio(a.getUserId()) || atiende(a.getUserId(), a.getDeviceId()))
                 .orElse(true);
+    }
+
+    /**
+     * Aplicar una recomendacion o cerrar una anomalia del titular lo puede hacer
+     * tambien quien gestiona su organizacion, siempre que la vea (un supervisor,
+     * solo si es de su local).
+     */
+    private boolean atiende(String titular, String deviceId) {
+        if (!alcance.actuaPor(titular)) {
+            return false;
+        }
+        return !alcanceAnalitica.porEquipo(titular, java.util.List.of(deviceId == null ? "" : deviceId),
+                d -> d.isEmpty() ? null : d).isEmpty();
     }
 }
