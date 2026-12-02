@@ -19,7 +19,10 @@ import lombok.*;
                 @Index(name = "idx_dm_devices_user", columnList = "user_id"),
                 @Index(name = "idx_dm_devices_site", columnList = "site_id"),
                 @Index(name = "idx_dm_devices_zone", columnList = "zone_id"),
-                @Index(name = "idx_dm_devices_external", columnList = "external_device_code", unique = true)
+                // Sin unique: el codigo es unico por local y solo entre equipos no
+                // retirados, regla que un indice de JPA no expresa. La aplica el
+                // servicio y, en PostgreSQL, DeviceCodeIndexInitializer.
+                @Index(name = "idx_dm_devices_site_external", columnList = "site_id, external_device_code")
         })
 @Getter
 @Setter

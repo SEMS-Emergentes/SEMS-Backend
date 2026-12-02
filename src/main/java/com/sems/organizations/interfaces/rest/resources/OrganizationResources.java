@@ -12,6 +12,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.UUID;
 
 /**
  * Contrato JSON del modulo de organizaciones, en snake_case.
@@ -160,11 +161,12 @@ public final class OrganizationResources {
     @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record MyOrganizationResource(OrganizationResource organization, String role,
-                                         String siteId) {
+                                         String siteId, String ownerUserId) {
 
-        public static MyOrganizationResource from(Organization o, Membership m) {
+        public static MyOrganizationResource from(Organization o, Membership m, UUID titular) {
             return new MyOrganizationResource(OrganizationResource.from(o), m.getRole().name(),
-                    m.getSiteId() == null ? null : m.getSiteId().toString());
+                    m.getSiteId() == null ? null : m.getSiteId().toString(),
+                    titular == null ? null : titular.toString());
         }
     }
 }

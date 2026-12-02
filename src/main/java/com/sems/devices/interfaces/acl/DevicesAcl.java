@@ -18,7 +18,7 @@ import java.util.UUID;
 public interface DevicesAcl {
 
     /** Lo que otro modulo necesita de un equipo para nombrarlo en un desglose. */
-    record DeviceSummary(UUID deviceId, String name, String deviceType) {
+    record DeviceSummary(UUID deviceId, String name, String deviceType, UUID siteId) {
     }
 
     /**

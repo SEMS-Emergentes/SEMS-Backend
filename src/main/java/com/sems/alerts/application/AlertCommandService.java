@@ -137,7 +137,7 @@ public class AlertCommandService {
                 severidad = "CRITICAL";
             }
 
-            levantadas.add(createAlert(regla.getUserId(), null, null, null, "DEMAND", titulo,
+            levantadas.add(createAlert(regla.getUserId(), null, siteId, null, null, "DEMAND", titulo,
                     mensaje, severidad, null, ahora));
         }
 
@@ -148,8 +148,16 @@ public class AlertCommandService {
     public Alert createAlert(UUID userId, UUID deviceId, UUID thresholdId, UUID inactivityRuleId,
                              String alertType, String title, String message, String severity,
                              String status, Instant triggeredAt) {
+        return createAlert(userId, deviceId, null, thresholdId, inactivityRuleId, alertType, title,
+                message, severity, status, triggeredAt);
+    }
+
+    @Transactional
+    public Alert createAlert(UUID userId, UUID deviceId, UUID siteId, UUID thresholdId,
+                             UUID inactivityRuleId, String alertType, String title, String message,
+                             String severity, String status, Instant triggeredAt) {
         Alert saved = alerts.save(Alert.raise(userId, deviceId, thresholdId, inactivityRuleId,
-                alertType, title, message, severity, status, triggeredAt));
+                alertType, title, message, severity, status, triggeredAt).enElLocal(siteId));
         // El envio del correo lo dispara este evento, no una llamada directa:
         // asi la alerta se guarda aunque el servidor de correo este caido.
         bus.publish(new DomainEvents.AlertTriggered(userId, saved.getAlertId(),

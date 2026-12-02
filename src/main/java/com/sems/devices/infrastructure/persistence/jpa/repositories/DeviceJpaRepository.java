@@ -11,8 +11,6 @@ public interface DeviceJpaRepository extends JpaRepository<DeviceJpaEntity, UUID
 
     Optional<DeviceJpaEntity> findByExternalDeviceCode(String externalDeviceCode);
 
-    boolean existsByExternalDeviceCode(String externalDeviceCode);
-
     List<DeviceJpaEntity> findByUserId(UUID userId);
 
     /**

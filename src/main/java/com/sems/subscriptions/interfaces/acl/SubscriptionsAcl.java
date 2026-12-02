@@ -26,4 +26,16 @@ public interface SubscriptionsAcl {
      * bloquear por desconocimiento seria peor que no bloquear.
      */
     Optional<SiteAllowance> siteAllowanceFor(UUID userId);
+
+    /** Cuantos equipos admite cada local con el plan vigente y como se llama. */
+    record DeviceAllowance(int devicesPerSite, String planName) {
+    }
+
+    /**
+     * Cupo de equipos por local del plan vigente del usuario.
+     *
+     * <p>Mismo criterio que {@link #siteAllowanceFor}: sin suscripcion activa
+     * rige el plan gratuito, y vacio significa que no hay tope que aplicar.
+     */
+    Optional<DeviceAllowance> deviceAllowanceFor(UUID userId);
 }

@@ -1,5 +1,6 @@
 package com.sems.energy.interfaces.rest;
 
+import com.sems.organizations.application.AccesoOrganizaciones;
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 import com.fasterxml.jackson.databind.annotation.JsonNaming;
 import com.sems.energy.application.ConsumptionBreakdownService;
@@ -29,6 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class ConsumptionBreakdownController {
 
     private final ConsumptionBreakdownService breakdown;
+    private final AccesoOrganizaciones accesoOrganizaciones;
 
     @Operation(summary = "Usage of a site split across its zones")
     @PreAuthorize("@accesoOrganizaciones.local(#siteId)")
@@ -45,7 +47,17 @@ public class ConsumptionBreakdownController {
     public SiteComparisonResponse bySite(
             @PathVariable UUID organizationId,
             @RequestParam(defaultValue = "30") int days) {
-        return SiteComparisonResponse.from(breakdown.bySite(organizationId, days));
+        SiteComparisonResponse todo = SiteComparisonResponse.from(breakdown.bySite(organizationId, days));
+        // Un supervisor llega a la organizacion pero solo a su local: la
+        // comparacion le mostraba el consumo de los demas locales.
+        var visibles = todo.sites().stream()
+                .filter(local -> accesoOrganizaciones.local(local.siteId()))
+                .toList();
+        if (visibles.size() == todo.sites().size()) {
+            return todo;
+        }
+        return new SiteComparisonResponse(todo.organizationId(), todo.days(), todo.from(), todo.to(),
+                visibles.stream().mapToDouble(SiteShareResource::kwh).sum(), todo.currency(), visibles);
     }
 
     // Las respuestas viven aqui porque no las comparte nadie mas; el modulo de

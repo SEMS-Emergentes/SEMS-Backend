@@ -148,4 +148,18 @@ public class OrganizationsAclImpl implements OrganizationsAcl {
         }
         return false;
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<UUID> administradoresDelLocal(UUID siteId) {
+        if (siteId == null) {
+            return List.of();
+        }
+        return sites.findById(siteId)
+                .map(local -> memberships.findByOrganizationId(local.getOrganizationId()).stream()
+                        .filter(Membership::puedeAdministrarLaOrganizacion)
+                        .map(Membership::getUserId)
+                        .toList())
+                .orElse(List.of());
+    }
 }

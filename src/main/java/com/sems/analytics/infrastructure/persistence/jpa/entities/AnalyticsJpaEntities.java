@@ -57,6 +57,7 @@ public final class AnalyticsJpaEntities {
         @Column(name = "generated_at", nullable = false) private Instant generatedAt;
         @Column(name = "applied_at") private Instant appliedAt;
         @Column(name = "created_at", nullable = false) private Instant createdAt;
+        @Column(name = "site_id", length = 80) private String siteId;
     }
 
     @Entity
