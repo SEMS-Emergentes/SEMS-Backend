@@ -32,6 +32,7 @@ public final class AlertJpaEntities {
         @Column(name = "status", length = 20) private String status;
         @Column(name = "triggered_at", nullable = false) private Instant triggeredAt;
         @Column(name = "resolved_at") private Instant resolvedAt;
+        @Column(name = "site_id") private UUID siteId;
     }
 
     @Entity

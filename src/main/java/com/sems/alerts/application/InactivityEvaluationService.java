@@ -73,7 +73,9 @@ public class InactivityEvaluationService {
             long minutos = Duration.between(ultima, ahora).toMinutes();
             String nombre = nombreDe(nombres, regla);
             String mensaje = String.format(Locale.ROOT,
-                    "%s no reporta desde hace %d minutos, más de los %d configurados. "
+                    // "el límite de N min" en vez de "los N configurados", que con una
+                    // regla de 1 minuto se leia "más de los 1 configurados".
+                    "%s no reporta desde hace %d minutos, más que el límite de %d min de la regla. "
                             + "Su consumo no se está midiendo.",
                     nombre, minutos, regla.getMaxInactiveMinutes());
 

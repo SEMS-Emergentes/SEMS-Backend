@@ -47,7 +47,8 @@ public class OrganizationController {
     @GetMapping("/users/{userId}/organizations")
     public List<MyOrganizationResource> mine(@PathVariable String userId) {
         return queries.listMine(parseId(userId, "user_id")).stream()
-                .map(e -> MyOrganizationResource.from(e.getKey(), e.getValue()))
+                .map(e -> MyOrganizationResource.from(e.getKey(), e.getValue(),
+                        queries.titularDe(e.getKey().getOrganizationId()).orElse(null)))
                 .toList();
     }
 

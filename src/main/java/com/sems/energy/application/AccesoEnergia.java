@@ -4,6 +4,7 @@ import com.sems.energy.domain.repositories.ConsumptionAlertRepository;
 import com.sems.energy.domain.repositories.DeviceConsumptionRepository;
 import com.sems.energy.domain.repositories.EnergyMeterRepository;
 import com.sems.energy.domain.repositories.EnergyReadingRepository;
+import com.sems.organizations.application.AccesoOrganizaciones;
 import com.sems.shared.security.AccesoUsuario;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -29,15 +30,57 @@ public class AccesoEnergia {
     private final DeviceConsumptionRepository consumptions;
     private final ConsumptionAlertRepository alerts;
     private final AccesoUsuario accesoUsuario;
+    private final AccesoOrganizaciones accesoOrganizaciones;
 
+    /**
+     * Lectura de un medidor: quien lo registro o un miembro que alcance su
+     * local. Sin lo segundo, un miembro invitado veia el medidor del local pero
+     * no su ultima lectura.
+     */
     @Transactional(readOnly = true)
     public boolean medidor(UUID meterId) {
         if (meterId == null) {
             return true;
         }
         return meters.findById(meterId)
-                .map(m -> accesoUsuario.esMio(m.getUserId()))
+                .map(m -> accesoUsuario.esMio(m.getUserId()) || alcanzaLocal(m.getSiteId(), false))
                 .orElse(true);
+    }
+
+    /** Cambios sobre un medidor: ademas de alcanzar el local, rol para modificarlo. */
+    @Transactional(readOnly = true)
+    public boolean gestionaMedidor(UUID meterId) {
+        if (meterId == null) {
+            return true;
+        }
+        return meters.findById(meterId)
+                .map(m -> accesoUsuario.esMio(m.getUserId()) || alcanzaLocal(m.getSiteId(), true))
+                .orElse(true);
+    }
+
+    @Transactional(readOnly = true)
+    public boolean gestionaMedidor(String meterId) {
+        UUID id = AccesoUsuario.aUuid(meterId);
+        return id == null || gestionaMedidor(id);
+    }
+
+    private boolean alcanzaLocal(String siteId, boolean paraModificar) {
+        if (siteId == null || siteId.isBlank()) {
+            return false;
+        }
+        return paraModificar
+                ? accesoOrganizaciones.modificaLocal(siteId)
+                : accesoOrganizaciones.local(siteId);
+    }
+
+    /** Una lectura se alcanza por su titular o por el local de su medidor. */
+    private boolean lecturaVisible(com.sems.energy.domain.model.entities.EnergyReading r) {
+        if (accesoUsuario.esMio(r.getUserId())) {
+            return true;
+        }
+        UUID medidor = AccesoUsuario.aUuid(r.getMeterId());
+        return medidor != null && meters.findById(medidor)
+                .map(m -> alcanzaLocal(m.getSiteId(), false)).orElse(false);
     }
 
     @Transactional(readOnly = true)
@@ -60,7 +103,7 @@ public class AccesoEnergia {
             return medidor(id);
         }
         return readings.findLatestByMeter(meterId)
-                .map(r -> accesoUsuario.esMio(r.getUserId()))
+                .map(this::lecturaVisible)
                 .orElse(true);
     }
 
@@ -70,7 +113,7 @@ public class AccesoEnergia {
             return true;
         }
         return readings.findById(readingId)
-                .map(r -> accesoUsuario.esMio(r.getUserId()))
+                .map(this::lecturaVisible)
                 .orElse(true);
     }
 
@@ -81,7 +124,7 @@ public class AccesoEnergia {
             return true;
         }
         return readings.findLatestByDevice(deviceId)
-                .map(r -> accesoUsuario.esMio(r.getUserId()))
+                .map(this::lecturaVisible)
                 .orElse(true);
     }
 

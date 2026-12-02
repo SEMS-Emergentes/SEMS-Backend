@@ -1,5 +1,6 @@
 package com.sems.devices.interfaces.rest;
 
+import com.sems.shared.security.AlcanceDeDatos;
 import com.sems.devices.application.DeviceCommandService;
 import com.sems.devices.application.DeviceQueryService;
 import com.sems.devices.interfaces.rest.resources.DeviceResources.*;
@@ -29,11 +30,14 @@ public class DeviceController {
 
     private final DeviceCommandService commands;
     private final DeviceQueryService queries;
+    private final AlcanceDeDatos alcance;
 
     @Operation(summary = "Registers a new device")
     // Ademas de ser uno mismo, hace falta poder modificar el local: si no, cualquiera
     // que conociera el id de un local ajeno podia meterle equipos.
-    @PreAuthorize("@accesoUsuario.esMio(#request.userId()) and @accesoOrganizaciones.modificaLocal(#request.siteId())")
+    // El userId puede ser el titular de la organizacion: una supervisora da de
+    // alta el equipo a su nombre para que lo vea todo el equipo de trabajo.
+    @PreAuthorize("@alcanceDeDatos.actuaPor(#request.userId()) and @accesoOrganizaciones.modificaLocal(#request.siteId())")
     @PostMapping("/devices")
     public ResponseEntity<DeviceResource> create(@Valid @RequestBody CreateDeviceRequest request) {
         var device = commands.register(
@@ -59,10 +63,11 @@ public class DeviceController {
     }
 
     @Operation(summary = "Lists a user's devices")
-    @PreAuthorize("@accesoUsuario.esMio(#userId)")
+    @PreAuthorize("@alcanceDeDatos.veDatosDe(#userId)")
     @GetMapping("/users/{userId}/devices")
     public List<DeviceResource> byUser(@PathVariable UUID userId) {
-        return queries.devicesByUser(userId).stream().map(DeviceResource::from).toList();
+        return alcance.filtrar(userId.toString(), queries.devicesByUser(userId), d -> d.getSiteId())
+                .stream().map(DeviceResource::from).toList();
     }
 
     @Operation(summary = "Updates the editable details of a device")

@@ -26,7 +26,7 @@ public final class AlertAdapters {
             return toDomain(jpa.save(new AlertRow(a.getAlertId(), a.getUserId(), a.getDeviceId(),
                     a.getThresholdId(), a.getInactivityRuleId(), a.getAlertType(), a.getTitle(),
                     a.getMessage(), a.getSeverity(), a.getStatus(), a.getTriggeredAt(),
-                    a.getResolvedAt())));
+                    a.getResolvedAt(), a.getSiteId())));
         }
 
         @Override
@@ -55,7 +55,8 @@ public final class AlertAdapters {
         private static Alert toDomain(AlertRow r) {
             return new Alert(r.getAlertId(), r.getUserId(), r.getDeviceId(), r.getThresholdId(),
                     r.getInactivityRuleId(), r.getAlertType(), r.getTitle(), r.getMessage(),
-                    r.getSeverity(), r.getStatus(), r.getTriggeredAt(), r.getResolvedAt());
+                    r.getSeverity(), r.getStatus(), r.getTriggeredAt(), r.getResolvedAt())
+                    .enElLocal(r.getSiteId());
         }
     }
 

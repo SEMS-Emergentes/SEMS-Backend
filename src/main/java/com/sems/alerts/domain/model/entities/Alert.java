@@ -24,6 +24,11 @@ public class Alert {
     private String status;
     private final Instant triggeredAt;
     private Instant resolvedAt;
+    /**
+     * Local de la alerta cuando no hay equipo, como el aviso de demanda. Sin el,
+     * una supervisora no veia los avisos de demanda de su propio local.
+     */
+    private UUID siteId;
 
     public Alert(UUID alertId, UUID userId, UUID deviceId, UUID thresholdId, UUID inactivityRuleId,
                  String alertType, String title, String message, String severity, String status,
@@ -48,6 +53,12 @@ public class Alert {
         return new Alert(UUID.randomUUID(), userId, deviceId, thresholdId, inactivityRuleId,
                 alertType, title, message, severity, AlertStatus.of(status).wire(),
                 triggeredAt == null ? Instant.now() : triggeredAt, null);
+    }
+
+    /** Ata la alerta a un local; se usa al crearla y al leerla de la base. */
+    public Alert enElLocal(UUID siteId) {
+        this.siteId = siteId;
+        return this;
     }
 
     /**

@@ -1,5 +1,6 @@
 package com.sems.analytics.interfaces.rest;
 
+import com.sems.analytics.application.AlcanceAnalitica;
 import com.sems.analytics.application.AnalyticsService;
 import com.sems.analytics.interfaces.rest.resources.AnalyticsResources.*;
 import io.swagger.v3.oas.annotations.Operation;
@@ -27,14 +28,16 @@ import org.springframework.web.bind.annotation.*;
 public class AnalyticsController {
 
     private final AnalyticsService service;
+    private final AlcanceAnalitica alcance;
 
     // -------------------------------------------------------- bill-predictions
 
     @Operation(summary = "A user's bill forecasts")
-    @PreAuthorize("@accesoUsuario.esMio(#userId)")
+    @PreAuthorize("@alcanceDeDatos.veDatosDe(#userId)")
     @GetMapping("/bill-predictions/user/{userId}")
     public List<BillPredictionResponse> predictions(@PathVariable String userId) {
-        return service.predictionsByUser(userId).stream().map(BillPredictionResponse::from).toList();
+        return alcance.porLocal(userId, service.predictionsByUser(userId), p -> p.getSiteId()).stream()
+                .map(BillPredictionResponse::from).toList();
     }
 
     @Operation(summary = "Records a bill forecast")
@@ -63,10 +66,11 @@ public class AnalyticsController {
     // ---------------------------------------------------------- recommendations
 
     @Operation(summary = "A user's saving recommendations")
-    @PreAuthorize("@accesoUsuario.esMio(#userId)")
+    @PreAuthorize("@alcanceDeDatos.veDatosDe(#userId)")
     @GetMapping("/recommendations/user/{userId}")
     public List<RecommendationResponse> recommendations(@PathVariable String userId) {
-        return service.recommendationsByUser(userId).stream()
+        return alcance.porLocalOEquipo(userId, service.recommendationsByUser(userId),
+                        r -> r.getSiteId(), r -> r.getDeviceId()).stream()
                 .map(RecommendationResponse::from).toList();
     }
 
@@ -91,10 +95,11 @@ public class AnalyticsController {
     // ---------------------------------------------------------------- anomalies
 
     @Operation(summary = "Anomalies detected for a user")
-    @PreAuthorize("@accesoUsuario.esMio(#userId)")
+    @PreAuthorize("@alcanceDeDatos.veDatosDe(#userId)")
     @GetMapping("/anomalies/user/{userId}")
     public List<AnomalyResponse> anomalies(@PathVariable String userId) {
-        return service.anomaliesByUser(userId).stream().map(AnomalyResponse::from).toList();
+        return alcance.porEquipo(userId, service.anomaliesByUser(userId), a -> a.getDeviceId()).stream()
+                .map(AnomalyResponse::from).toList();
     }
 
     @Operation(summary = "Records an anomaly")
@@ -137,10 +142,18 @@ public class AnalyticsController {
     // ------------------------------------------------------- consumption-rankings
 
     @Operation(summary = "A user's consumption rankings")
-    @PreAuthorize("@accesoUsuario.esMio(#userId)")
+    @PreAuthorize("@alcanceDeDatos.veDatosDe(#userId)")
     @GetMapping("/consumption-rankings/user/{userId}")
     public List<ConsumptionRankingResponse> rankings(@PathVariable String userId) {
-        return service.rankingsByUser(userId).stream().map(ConsumptionRankingResponse::from).toList();
+        var todos = service.rankingsByUser(userId).stream().map(ConsumptionRankingResponse::from).toList();
+        if (alcance.sinLimite(userId)) {
+            return todos;
+        }
+        // Para un supervisor se quitan del ranking los equipos de otros locales.
+        return todos.stream().map(c -> new ConsumptionRankingResponse(c.id(), c.userId(),
+                c.periodType(), c.periodStart(), c.periodEnd(),
+                alcance.porEquipo(userId, c.rankings(), i -> i.deviceId()),
+                c.generatedAt(), c.createdAt())).toList();
     }
 
     @Operation(summary = "Records a consumption ranking")

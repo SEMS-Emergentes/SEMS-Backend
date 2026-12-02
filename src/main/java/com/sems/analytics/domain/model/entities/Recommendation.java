@@ -24,11 +24,18 @@ public class Recommendation {
     private final Instant generatedAt;
     private Instant appliedAt;
     private final Instant createdAt;
+    /**
+     * Local al que se refiere, cuando no es un equipo concreto (franja horaria,
+     * pico de demanda, zona). Sin el, una supervisora no podia ver las
+     * recomendaciones de su propio local.
+     */
+    private final String siteId;
 
     public Recommendation(UUID id, String userId, String deviceId, String recommendationType,
                           String title, String description, double estimatedSavingKwh,
                           double estimatedSavingAmount, String currency, String status,
-                          Instant generatedAt, Instant appliedAt, Instant createdAt) {
+                          Instant generatedAt, Instant appliedAt, Instant createdAt, String siteId) {
+        this.siteId = siteId;
         this.id = id;
         this.userId = userId;
         this.deviceId = deviceId;
@@ -47,10 +54,18 @@ public class Recommendation {
     public static Recommendation create(String userId, String deviceId, String type, String title,
                                         String description, double savingKwh, double savingAmount,
                                         String currency) {
+        return createForSite(userId, deviceId, null, type, title, description, savingKwh,
+                savingAmount, currency);
+    }
+
+    public static Recommendation createForSite(String userId, String deviceId, String siteId,
+                                               String type, String title, String description,
+                                               double savingKwh, double savingAmount,
+                                               String currency) {
         Instant now = Instant.now();
         return new Recommendation(UUID.randomUUID(), userId, deviceId, type, title, description,
                 savingKwh, savingAmount, currency == null ? "PEN" : currency,
-                STATUS_PENDING, now, null, now);
+                STATUS_PENDING, now, null, now, siteId);
     }
 
     /** Marcar como aplicada es idempotente: repetirlo no cambia la fecha original. */

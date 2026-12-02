@@ -304,7 +304,7 @@ public class InsightEngine {
                 "%s concentra el %.0f%% del consumo del local (%.0f kWh en el periodo). "
                         + "Una revisión de equipos y horarios en esa zona es donde más rinde.",
                 zona.name(), parte, mayor.getValue());
-        return recommendations.save(Recommendation.create(userId, null, "zone_concentration",
+        return recommendations.save(Recommendation.createForSite(userId, null, local.toString(), "zone_concentration",
                 titulo, descripcion, redondea(ahorroKwh), ahorro.doubleValue(),
                 precios.currency()));
     }
@@ -337,7 +337,7 @@ public class InsightEngine {
                         + "(%s/kWh frente a %s/kWh). Mover una quinta parte a otra hora ahorra "
                         + "sin consumir menos.",
                 parte * 100, precios.peakPerKwh(), precios.offPeakPerKwh());
-        return recommendations.save(Recommendation.create(userId, null, "peak_shift", titulo,
+        return recommendations.save(Recommendation.createForSite(userId, null, local.toString(), "peak_shift", titulo,
                 descripcion, redondea(movible), ahorro.doubleValue(), precios.currency()));
     }
 
@@ -368,7 +368,7 @@ public class InsightEngine {
                         + "potencia del mes lo fija ese pico, así que arrancar los equipos "
                         + "escalonados rebaja la factura entera.",
                 pico, contratada.doubleValue(), ocupacion * 100);
-        return recommendations.save(Recommendation.create(userId, null, "demand_peak", titulo,
+        return recommendations.save(Recommendation.createForSite(userId, null, local.toString(), "demand_peak", titulo,
                 descripcion, 0, ahorro.doubleValue(), precios.currency()));
     }
 

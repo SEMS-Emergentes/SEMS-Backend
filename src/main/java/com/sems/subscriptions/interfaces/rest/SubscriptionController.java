@@ -48,7 +48,9 @@ public class SubscriptionController {
     // --------------------------------------------------------- suscripciones
 
     @Operation(summary = "A user's subscriptions")
-    @PreAuthorize("@accesoUsuario.esMio(#userId)")
+    // Un miembro consulta la suscripcion del titular para saber que plan rige en
+    // su organizacion; los pagos y las facturas siguen siendo solo del titular.
+    @PreAuthorize("@alcanceDeDatos.veDatosDe(#userId)")
     @GetMapping("/subscriptions/users/{userId}")
     public List<SubscriptionResource> byUser(@PathVariable String userId) {
         return service.subscriptionsByUser(userId).stream().map(SubscriptionResource::from).toList();

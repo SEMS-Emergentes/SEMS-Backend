@@ -1,5 +1,6 @@
 package com.sems.energy.interfaces.rest;
 
+import com.sems.energy.application.AlcanceEnergia;
 import com.sems.energy.application.DeviceConsumptionService;
 import com.sems.energy.application.EnergyQueryService;
 import com.sems.energy.interfaces.rest.resources.EnergyResources.*;
@@ -27,24 +28,26 @@ public class DeviceConsumptionController {
 
     private final DeviceConsumptionService consumos;
     private final EnergyQueryService queries;
+    private final AlcanceEnergia alcance;
 
     @Operation(summary = "A user's consumption per device, including what was measured "
             + "with no device assigned")
-    @PreAuthorize("@accesoUsuario.esMio(#userId)")
+    @PreAuthorize("@alcanceDeDatos.veDatosDe(#userId)")
     @GetMapping("/user/{userId}")
     public List<ConsumptionResponse> byUser(@PathVariable String userId,
                                             @RequestParam(defaultValue = "30") int days) {
-        return consumos.byUser(userId, days).stream().map(ConsumptionResponse::from).toList();
+        return alcance.consumos(userId, consumos.byUser(userId, days)).stream()
+                .map(ConsumptionResponse::from).toList();
     }
 
     @Operation(summary = "A user's highest-consuming devices; what was measured with no "
             + "device assigned is left out, since it is not a device")
-    @PreAuthorize("@accesoUsuario.esMio(#userId)")
+    @PreAuthorize("@alcanceDeDatos.veDatosDe(#userId)")
     @GetMapping("/user/{userId}/top")
     public List<ConsumptionResponse> topByUser(@PathVariable String userId,
                                                @RequestParam(defaultValue = "10") int limit,
                                                @RequestParam(defaultValue = "30") int days) {
-        return consumos.topByUser(userId, days, limit).stream()
+        return alcance.consumos(userId, consumos.topByUser(userId, days, limit)).stream()
                 .map(ConsumptionResponse::from).toList();
     }
 

@@ -1,5 +1,6 @@
 package com.sems.alerts.interfaces.rest;
 
+import com.sems.alerts.application.AlcanceAlertas;
 import com.sems.alerts.application.AlertCommandService;
 import com.sems.alerts.application.AlertQueryService;
 import com.sems.alerts.interfaces.rest.resources.AlertResources.*;
@@ -27,13 +28,14 @@ public class AlertController {
 
     private final AlertCommandService commands;
     private final AlertQueryService queries;
+    private final AlcanceAlertas alcance;
 
     // ---------------------------------------------------------------- alertas
 
     @Operation(summary = "Creates an alert")
     // El equipo tambien tiene que estar a su alcance: con solo el userId propio se
     // podian vigilar equipos ajenos y recibir sus alertas.
-    @PreAuthorize("@accesoUsuario.esMio(#r.userId()) and @accesoDispositivos.dispositivo(#r.deviceId())")
+    @PreAuthorize("@alcanceDeDatos.actuaPor(#r.userId()) and @accesoDispositivos.dispositivo(#r.deviceId())")
     @PostMapping("/alerts")
     public ResponseEntity<AlertResponse> create(@Valid @RequestBody CreateAlertRequest r) {
         var alert = commands.createAlert(UUID.fromString(r.userId()), UUID.fromString(r.deviceId()),
@@ -65,16 +67,18 @@ public class AlertController {
     }
 
     @Operation(summary = "Alerts for a user")
-    @PreAuthorize("@accesoUsuario.esMio(#userId)")
+    @PreAuthorize("@alcanceDeDatos.veDatosDe(#userId)")
     @GetMapping("/users/{userId}/alerts")
     public List<AlertResponse> byUser(@PathVariable UUID userId) {
-        return queries.alertsByUser(userId).stream().map(AlertResponse::from).toList();
+        return alcance.filtrar(userId, queries.alertsByUser(userId), a -> a.getSiteId(), a -> a.getDeviceId())
+                .stream()
+                .map(AlertResponse::from).toList();
     }
 
     // --------------------------------------------------------------- umbrales
 
     @Operation(summary = "Creates a consumption threshold")
-    @PreAuthorize("@accesoUsuario.esMio(#r.userId()) and @accesoDispositivos.dispositivo(#r.deviceId())")
+    @PreAuthorize("@alcanceDeDatos.actuaPor(#r.userId()) and @accesoDispositivos.dispositivo(#r.deviceId())")
     @PostMapping("/thresholds")
     public ResponseEntity<ThresholdResponse> createThreshold(
             @Valid @RequestBody CreateThresholdRequest r) {
@@ -85,16 +89,17 @@ public class AlertController {
     }
 
     @Operation(summary = "A user's thresholds")
-    @PreAuthorize("@accesoUsuario.esMio(#userId)")
+    @PreAuthorize("@alcanceDeDatos.veDatosDe(#userId)")
     @GetMapping("/users/{userId}/thresholds")
     public List<ThresholdResponse> thresholdsByUser(@PathVariable UUID userId) {
-        return queries.thresholdsByUser(userId).stream().map(ThresholdResponse::from).toList();
+        return alcance.filtrar(userId, queries.thresholdsByUser(userId), t -> t.getDeviceId()).stream()
+                .map(ThresholdResponse::from).toList();
     }
 
     // ---------------------------------------------------- reglas de inactividad
 
     @Operation(summary = "Creates an inactivity rule")
-    @PreAuthorize("@accesoUsuario.esMio(#r.userId()) and @accesoDispositivos.dispositivo(#r.deviceId())")
+    @PreAuthorize("@alcanceDeDatos.actuaPor(#r.userId()) and @accesoDispositivos.dispositivo(#r.deviceId())")
     @PostMapping("/inactivity-rules")
     public ResponseEntity<InactivityRuleResponse> createRule(
             @Valid @RequestBody CreateInactivityRuleRequest r) {
@@ -104,10 +109,11 @@ public class AlertController {
     }
 
     @Operation(summary = "A user's inactivity rules")
-    @PreAuthorize("@accesoUsuario.esMio(#userId)")
+    @PreAuthorize("@alcanceDeDatos.veDatosDe(#userId)")
     @GetMapping("/users/{userId}/inactivity-rules")
     public List<InactivityRuleResponse> rulesByUser(@PathVariable UUID userId) {
-        return queries.rulesByUser(userId).stream().map(InactivityRuleResponse::from).toList();
+        return alcance.filtrar(userId, queries.rulesByUser(userId), r -> r.getDeviceId()).stream()
+                .map(InactivityRuleResponse::from).toList();
     }
 
     // ---------------------------------------------- preferencias de notificacion
@@ -133,7 +139,7 @@ public class AlertController {
 
     @Operation(summary = "Creates a demand-watch rule for a site")
     // La regla expone la potencia contratada del local, asi que pide poder modificarlo.
-    @PreAuthorize("@accesoUsuario.esMio(#request.userId()) and @accesoOrganizaciones.modificaLocal(#request.siteId())")
+    @PreAuthorize("@alcanceDeDatos.actuaPor(#request.userId()) and @accesoOrganizaciones.modificaLocal(#request.siteId())")
     @PostMapping("/demand-rules")
     public ResponseEntity<DemandRuleResponse> createDemandRule(
             @Valid @RequestBody CreateDemandRuleRequest request) {
