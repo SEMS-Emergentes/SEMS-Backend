@@ -134,6 +134,19 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * A required query parameter is missing: that is a 400.
+     *
+     * <p>Mismo caso que el cuerpo ilegible: /energy-readings/range sin
+     * {@code from} o /auth/google/callback sin {@code code} caian en el
+     * catch-all y respondian 500, como si el servidor se hubiera roto.
+     */
+    @ExceptionHandler(org.springframework.web.bind.MissingServletRequestParameterException.class)
+    public ResponseEntity<?> handleMissingParameter(
+            org.springframework.web.bind.MissingServletRequestParameterException ex) {
+        return response(HttpStatus.BAD_REQUEST, ex.getParameterName() + " is required");
+    }
+
+    /**
      * The database refused the data: that is the request's problem, not ours.
      *
      * <p>A field longer than its column reached the driver and came back as a

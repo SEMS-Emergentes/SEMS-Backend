@@ -25,7 +25,7 @@ public class DeviceConfigurationController {
     private final DeviceQueryService queries;
 
     @Operation(summary = "Creates or updates a device setting")
-    @PreAuthorize("@accesoDispositivos.dispositivo(#deviceId)")
+    @PreAuthorize("@accesoDispositivos.gestionaDispositivo(#deviceId)")
     @PostMapping("/devices/{deviceId}/configurations")
     public ResponseEntity<DeviceConfigurationResource> upsert(
             @PathVariable UUID deviceId,

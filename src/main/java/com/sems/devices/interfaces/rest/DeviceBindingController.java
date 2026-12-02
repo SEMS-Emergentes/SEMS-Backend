@@ -25,7 +25,7 @@ public class DeviceBindingController {
     private final DeviceQueryService queries;
 
     @Operation(summary = "Links a device to a user")
-    @PreAuthorize("@accesoDispositivos.dispositivo(#deviceId)")
+    @PreAuthorize("@accesoDispositivos.gestionaDispositivo(#deviceId) and @accesoOrganizaciones.modificaLocal(#request.siteId())")
     @PostMapping("/devices/{deviceId}/bindings")
     public ResponseEntity<DeviceBindingResource> bind(@PathVariable UUID deviceId,
                                                       @Valid @RequestBody CreateBindingRequest request) {

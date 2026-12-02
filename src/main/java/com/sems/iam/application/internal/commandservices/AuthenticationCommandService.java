@@ -87,7 +87,10 @@ public class AuthenticationCommandService {
         EmailAddress email = new EmailAddress(command.emailAddress());
         // Enforce that emails are unique before creating anything.
         if (userRepository.existsByEmailAddress(email.value())) throw new ConflictException("Email already exists");
-        RoleName roleName = RoleName.from(command.role());
+        // El alta publica siempre crea personal (STAFF). Si se respetara el rol
+        // pedido, cualquiera podria registrarse como ADMIN y saltarse todas las
+        // comprobaciones de dueno; un administrador se nombra desde la base.
+        RoleName roleName = RoleName.STAFF;
         // El segmento se valida aqui: un valor desconocido es un 400 con el
         // listado de los validos, no una fila con basura dentro.
         UserSegment segment = parseSegment(command.segment());
