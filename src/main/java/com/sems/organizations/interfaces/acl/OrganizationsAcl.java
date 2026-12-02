@@ -85,4 +85,13 @@ public interface OrganizationsAcl {
      * viva y fuera de alcance para siempre.
      */
     boolean esUnicoAdministradorDeAlgunaOrganizacion(UUID userId);
+
+    /**
+     * Administradores vigentes de la organizacion duena del local.
+     *
+     * <p>Son quienes contratan el plan, asi que los limites que dependen del
+     * plan (por ejemplo, cuantos equipos admite un local) se miden contra ellos
+     * y no contra quien registra el equipo, que puede ser un operador.
+     */
+    List<UUID> administradoresDelLocal(UUID siteId);
 }
