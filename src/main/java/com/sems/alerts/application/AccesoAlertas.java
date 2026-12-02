@@ -29,7 +29,7 @@ public class AccesoAlertas {
         // gestiona el local del equipo en la organizacion del titular.
         return alerts.findById(alertId)
                 .map(a -> accesoUsuario.esMio(a.getUserId())
-                        || alcance.atiende(a.getUserId(), a.getDeviceId()))
+                        || alcance.atiende(a.getUserId(), a.getSiteId(), a.getDeviceId()))
                 .orElse(true);
     }
 

@@ -25,7 +25,9 @@ public class AccesoAnalitica {
             return true;
         }
         return recommendations.findById(recommendationId)
-                .map(r -> accesoUsuario.esMio(r.getUserId()) || atiende(r.getUserId(), r.getDeviceId()))
+                .map(r -> accesoUsuario.esMio(r.getUserId())
+                        || (alcance.actuaPor(r.getUserId()) && !alcanceAnalitica.porLocalOEquipo(r.getUserId(),
+                                java.util.List.of(r), x -> x.getSiteId(), x -> x.getDeviceId()).isEmpty()))
                 .orElse(true);
     }
 

@@ -110,7 +110,7 @@ public final class AlertResources {
     public record AlertResponse(
             String alertId, String userId, String deviceId, String thresholdId,
             String inactivityRuleId, String alertType, String title, String message,
-            String severity, String status, Instant triggeredAt, Instant resolvedAt) {
+            String severity, String status, Instant triggeredAt, Instant resolvedAt, String siteId) {
 
         public static AlertResponse from(Alert a) {
             return new AlertResponse(a.getAlertId().toString(), a.getUserId().toString(),
@@ -118,7 +118,8 @@ public final class AlertResources {
                     a.getThresholdId() == null ? null : a.getThresholdId().toString(),
                     a.getInactivityRuleId() == null ? null : a.getInactivityRuleId().toString(),
                     a.getAlertType(), a.getTitle(), a.getMessage(), a.getSeverity(),
-                    a.getStatus(), a.getTriggeredAt(), a.getResolvedAt());
+                    a.getStatus(), a.getTriggeredAt(), a.getResolvedAt(),
+                    a.getSiteId() == null ? null : a.getSiteId().toString());
         }
     }
 

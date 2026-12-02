@@ -64,7 +64,8 @@ public final class AnalyticsAdapters {
             RecommendationRow row = new RecommendationRow(x.getId(), x.getUserId(), x.getDeviceId(),
                     x.getRecommendationType(), x.getTitle(), x.getDescription(),
                     x.getEstimatedSavingKwh(), x.getEstimatedSavingAmount(), x.getCurrency(),
-                    x.getStatus(), x.getGeneratedAt(), x.getAppliedAt(), x.getCreatedAt());
+                    x.getStatus(), x.getGeneratedAt(), x.getAppliedAt(), x.getCreatedAt(),
+                    x.getSiteId());
             return toDomain(jpa.save(row));
         }
 
@@ -83,7 +84,8 @@ public final class AnalyticsAdapters {
             return new Recommendation(r.getId(), r.getUserId(), r.getDeviceId(),
                     r.getRecommendationType(), r.getTitle(), r.getDescription(),
                     r.getEstimatedSavingKwh(), r.getEstimatedSavingAmount(), r.getCurrency(),
-                    r.getStatus(), r.getGeneratedAt(), r.getAppliedAt(), r.getCreatedAt());
+                    r.getStatus(), r.getGeneratedAt(), r.getAppliedAt(), r.getCreatedAt(),
+                    r.getSiteId());
         }
     }
 

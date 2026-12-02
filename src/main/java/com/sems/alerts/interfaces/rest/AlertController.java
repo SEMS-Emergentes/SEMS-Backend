@@ -70,7 +70,8 @@ public class AlertController {
     @PreAuthorize("@alcanceDeDatos.veDatosDe(#userId)")
     @GetMapping("/users/{userId}/alerts")
     public List<AlertResponse> byUser(@PathVariable UUID userId) {
-        return alcance.filtrar(userId, queries.alertsByUser(userId), a -> a.getDeviceId()).stream()
+        return alcance.filtrar(userId, queries.alertsByUser(userId), a -> a.getSiteId(), a -> a.getDeviceId())
+                .stream()
                 .map(AlertResponse::from).toList();
     }
 

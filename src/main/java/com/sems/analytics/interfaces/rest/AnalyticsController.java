@@ -69,7 +69,8 @@ public class AnalyticsController {
     @PreAuthorize("@alcanceDeDatos.veDatosDe(#userId)")
     @GetMapping("/recommendations/user/{userId}")
     public List<RecommendationResponse> recommendations(@PathVariable String userId) {
-        return alcance.porEquipo(userId, service.recommendationsByUser(userId), r -> r.getDeviceId()).stream()
+        return alcance.porLocalOEquipo(userId, service.recommendationsByUser(userId),
+                        r -> r.getSiteId(), r -> r.getDeviceId()).stream()
                 .map(RecommendationResponse::from).toList();
     }
 

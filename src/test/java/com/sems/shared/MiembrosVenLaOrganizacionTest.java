@@ -79,6 +79,18 @@ class MiembrosVenLaOrganizacionTest {
         assertThat(cuerpo(ejecutar(ts, 200, get("/api/v1/energy-meters/user/" + ud)))).hasSize(1);
         assertThat(cuerpo(ejecutar(to, 200, get("/api/v1/energy-readings/user/" + ud)))).hasSize(2);
         assertThat(cuerpo(ejecutar(ts, 200, get("/api/v1/energy-readings/user/" + ud)))).hasSize(1);
+        // Un aviso de demanda por local: la supervisora ve solo el de su local.
+        for (String local : new String[] {norte, sur}) {
+            ejecutar(td, 201, post("/api/v1/demand-rules", """
+                    {"user_id":"%s","site_id":"%s"}""".formatted(ud, local)));
+            ejecutar(td, 200, post("/api/v1/sites/" + local + "/demand-evaluations", """
+                    {"demand_kw":100}"""));
+        }
+        JsonNode avisos = cuerpo(ejecutar(ts, 200, get("/api/v1/users/" + ud + "/alerts")));
+        assertThat(avisos).hasSize(1);
+        assertThat(avisos.get(0).get("site_id").asText()).isEqualTo(norte);
+        assertThat(cuerpo(ejecutar(to, 200, get("/api/v1/users/" + ud + "/alerts")))).hasSize(2);
+
         // La comparacion entre locales tambien se recorta al local de la supervisora.
         assertThat(cuerpo(ejecutar(ts, 200, get("/api/v1/organizations/" + org + "/site-consumption")))
                 .get("sites")).hasSize(1);

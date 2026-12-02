@@ -131,13 +131,15 @@ public final class AnalyticsResources {
     public record RecommendationResponse(
             String id, String userId, String deviceId, String recommendationType, String title,
             String description, double estimatedSavingKwh, double estimatedSavingAmount,
-            String currency, String status, Instant generatedAt, Instant appliedAt, Instant createdAt) {
+            String currency, String status, Instant generatedAt, Instant appliedAt, Instant createdAt,
+            String siteId) {
 
         public static RecommendationResponse from(Recommendation r) {
             return new RecommendationResponse(r.getId().toString(), r.getUserId(), r.getDeviceId(),
                     r.getRecommendationType(), r.getTitle(), r.getDescription(),
                     r.getEstimatedSavingKwh(), r.getEstimatedSavingAmount(), r.getCurrency(),
-                    r.getStatus(), r.getGeneratedAt(), r.getAppliedAt(), r.getCreatedAt());
+                    r.getStatus(), r.getGeneratedAt(), r.getAppliedAt(), r.getCreatedAt(),
+                    r.getSiteId());
         }
     }
 
